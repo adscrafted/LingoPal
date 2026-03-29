@@ -31,6 +31,10 @@ class AppState: ObservableObject {
 
     // MARK: - Initialization
     init() {
+        // Check for UI testing reset flag
+        if CommandLine.arguments.contains("--reset-state") {
+            storage.resetAllData()
+        }
         loadUser()
     }
 

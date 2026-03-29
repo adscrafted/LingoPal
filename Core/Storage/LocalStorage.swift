@@ -313,4 +313,9 @@ class LocalStorage {
             print("Failed to clear data: \(error)")
         }
     }
+
+    /// Reset all data for UI testing
+    func resetAllData() {
+        clearAllData()
+    }
 }

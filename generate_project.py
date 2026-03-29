@@ -1,24 +1,37 @@
 #!/usr/bin/env python3
-"""Generate a valid Xcode project for LingoPal"""
+"""Generate a valid Xcode project for LingoPal with UI Test target"""
 
 import os
 import uuid
-import plistlib
 from pathlib import Path
 
 def generate_uuid():
     """Generate a 24-character hex UUID for Xcode"""
     return uuid.uuid4().hex[:24].upper()
 
-def collect_swift_files(base_path):
+def collect_swift_files(base_path, exclude_dirs=None):
     """Collect all Swift files from the project"""
+    if exclude_dirs is None:
+        exclude_dirs = ['LingoPalUITests', '.build', 'build', 'DerivedData']
     swift_files = []
-    for root, _, files in os.walk(base_path):
+    for root, dirs, files in os.walk(base_path):
+        # Skip excluded directories
+        dirs[:] = [d for d in dirs if d not in exclude_dirs and not d.endswith('.xcodeproj')]
         for f in files:
             if f.endswith('.swift'):
                 rel_path = os.path.relpath(os.path.join(root, f), base_path)
                 swift_files.append(rel_path)
     return sorted(swift_files)
+
+def collect_ui_test_files(base_path):
+    """Collect UI test Swift files"""
+    test_dir = base_path / "LingoPalUITests"
+    test_files = []
+    if test_dir.exists():
+        for f in test_dir.glob("*.swift"):
+            rel_path = os.path.relpath(f, base_path)
+            test_files.append(rel_path)
+    return sorted(test_files)
 
 def main():
     base_path = Path(__file__).parent
@@ -27,8 +40,9 @@ def main():
 
     # Collect source files
     swift_files = collect_swift_files(base_path)
+    ui_test_files = collect_ui_test_files(base_path)
 
-    # Generate UUIDs
+    # Generate UUIDs for main target
     project_uuid = generate_uuid()
     main_group_uuid = generate_uuid()
     products_group_uuid = generate_uuid()
@@ -43,34 +57,34 @@ def main():
     sources_build_phase = generate_uuid()
     resources_build_phase = generate_uuid()
     frameworks_build_phase = generate_uuid()
-
-    # Group UUIDs
-    app_group = generate_uuid()
-    core_group = generate_uuid()
-    models_group = generate_uuid()
-    services_group = generate_uuid()
-    storage_group = generate_uuid()
-    design_group = generate_uuid()
-    components_group = generate_uuid()
-    animations_group = generate_uuid()
-    features_group = generate_uuid()
-    splash_group = generate_uuid()
-    onboarding_group = generate_uuid()
-    paywall_group = generate_uuid()
-    home_group = generate_uuid()
-    conversation_group = generate_uuid()
-    flashcards_group = generate_uuid()
-    settings_group = generate_uuid()
-    resources_group = generate_uuid()
     assets_uuid = generate_uuid()
+    assets_build = generate_uuid()
+
+    # Generate UUIDs for UI test target
+    ui_test_target_uuid = generate_uuid()
+    ui_test_product_uuid = generate_uuid()
+    ui_test_group_uuid = generate_uuid()
+    ui_test_build_config_list = generate_uuid()
+    ui_test_debug_config = generate_uuid()
+    ui_test_release_config = generate_uuid()
+    ui_test_sources_phase = generate_uuid()
+    ui_test_frameworks_phase = generate_uuid()
+    ui_test_dependency_uuid = generate_uuid()
+    ui_test_proxy_uuid = generate_uuid()
 
     # File references
     file_refs = {}
     build_files = {}
-
     for f in swift_files:
         file_refs[f] = generate_uuid()
         build_files[f] = generate_uuid()
+
+    # UI Test file references
+    ui_test_file_refs = {}
+    ui_test_build_files = {}
+    for f in ui_test_files:
+        ui_test_file_refs[f] = generate_uuid()
+        ui_test_build_files[f] = generate_uuid()
 
     # Build the pbxproj content
     pbxproj = f"""// !$*UTF8*$!
@@ -89,11 +103,26 @@ def main():
         fr_uuid = file_refs[f]
         pbxproj += f'\t\t{bf_uuid} /* {os.path.basename(f)} in Sources */ = {{isa = PBXBuildFile; fileRef = {fr_uuid} /* {os.path.basename(f)} */; }};\n'
 
+    # Add build files for UI Test sources
+    for f, bf_uuid in ui_test_build_files.items():
+        fr_uuid = ui_test_file_refs[f]
+        pbxproj += f'\t\t{bf_uuid} /* {os.path.basename(f)} in Sources */ = {{isa = PBXBuildFile; fileRef = {fr_uuid} /* {os.path.basename(f)} */; }};\n'
+
     # Add assets
-    assets_build = generate_uuid()
     pbxproj += f'\t\t{assets_build} /* Assets.xcassets in Resources */ = {{isa = PBXBuildFile; fileRef = {assets_uuid} /* Assets.xcassets */; }};\n'
 
     pbxproj += """/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+"""
+    pbxproj += f"""\t\t{ui_test_proxy_uuid} /* PBXContainerItemProxy */ = {{
+\t\t\tisa = PBXContainerItemProxy;
+\t\t\tcontainerPortal = {project_uuid} /* Project object */;
+\t\t\tproxyType = 1;
+\t\t\tremoteGlobalIDString = {target_uuid};
+\t\t\tremoteInfo = LingoPal;
+\t\t}};
+/* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 """
@@ -101,9 +130,17 @@ def main():
     # App product
     pbxproj += f'\t\t{app_product_uuid} /* LingoPal.app */ = {{isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LingoPal.app; sourceTree = BUILT_PRODUCTS_DIR; }};\n'
 
+    # UI Test product
+    pbxproj += f'\t\t{ui_test_product_uuid} /* LingoPalUITests.xctest */ = {{isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LingoPalUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; }};\n'
+
     # Swift files
     for f, fr_uuid in file_refs.items():
         pbxproj += f'\t\t{fr_uuid} /* {os.path.basename(f)} */ = {{isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "{f}"; sourceTree = "<group>"; }};\n'
+
+    # UI Test files - path is just the filename since they're in a group with a path
+    for f, fr_uuid in ui_test_file_refs.items():
+        filename = os.path.basename(f)
+        pbxproj += f'\t\t{fr_uuid} /* {filename} */ = {{isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "{filename}"; sourceTree = "<group>"; }};\n'
 
     # Assets
     pbxproj += f'\t\t{assets_uuid} /* Assets.xcassets */ = {{isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Resources/Assets.xcassets"; sourceTree = "<group>"; }};\n'
@@ -112,6 +149,13 @@ def main():
 
 /* Begin PBXFrameworksBuildPhase section */
 \t\t{frameworks_build_phase} /* Frameworks */ = {{
+\t\t\tisa = PBXFrameworksBuildPhase;
+\t\t\tbuildActionMask = 2147483647;
+\t\t\tfiles = (
+\t\t\t);
+\t\t\trunOnlyForDeploymentPostprocessing = 0;
+\t\t}};
+\t\t{ui_test_frameworks_phase} /* Frameworks */ = {{
 \t\t\tisa = PBXFrameworksBuildPhase;
 \t\t\tbuildActionMask = 2147483647;
 \t\t\tfiles = (
@@ -131,6 +175,7 @@ def main():
         pbxproj += f'\t\t\t\t{fr_uuid} /* {os.path.basename(f)} */,\n'
 
     pbxproj += f"""\t\t\t\t{assets_uuid} /* Assets.xcassets */,
+\t\t\t\t{ui_test_group_uuid} /* LingoPalUITests */,
 \t\t\t\t{products_group_uuid} /* Products */,
 \t\t\t);
 \t\t\tsourceTree = "<group>";
@@ -139,8 +184,21 @@ def main():
 \t\t\tisa = PBXGroup;
 \t\t\tchildren = (
 \t\t\t\t{app_product_uuid} /* LingoPal.app */,
+\t\t\t\t{ui_test_product_uuid} /* LingoPalUITests.xctest */,
 \t\t\t);
 \t\t\tname = Products;
+\t\t\tsourceTree = "<group>";
+\t\t}};
+\t\t{ui_test_group_uuid} /* LingoPalUITests */ = {{
+\t\t\tisa = PBXGroup;
+\t\t\tchildren = (
+"""
+
+    for f, fr_uuid in ui_test_file_refs.items():
+        pbxproj += f'\t\t\t\t{fr_uuid} /* {os.path.basename(f)} */,\n'
+
+    pbxproj += f"""\t\t\t);
+\t\t\tpath = LingoPalUITests;
 \t\t\tsourceTree = "<group>";
 \t\t}};
 /* End PBXGroup section */
@@ -162,6 +220,23 @@ def main():
 \t\t\tproductName = LingoPal;
 \t\t\tproductReference = {app_product_uuid} /* LingoPal.app */;
 \t\t\tproductType = "com.apple.product-type.application";
+\t\t}};
+\t\t{ui_test_target_uuid} /* LingoPalUITests */ = {{
+\t\t\tisa = PBXNativeTarget;
+\t\t\tbuildConfigurationList = {ui_test_build_config_list} /* Build configuration list for PBXNativeTarget "LingoPalUITests" */;
+\t\t\tbuildPhases = (
+\t\t\t\t{ui_test_sources_phase} /* Sources */,
+\t\t\t\t{ui_test_frameworks_phase} /* Frameworks */,
+\t\t\t);
+\t\t\tbuildRules = (
+\t\t\t);
+\t\t\tdependencies = (
+\t\t\t\t{ui_test_dependency_uuid} /* PBXTargetDependency */,
+\t\t\t);
+\t\t\tname = LingoPalUITests;
+\t\t\tproductName = LingoPalUITests;
+\t\t\tproductReference = {ui_test_product_uuid} /* LingoPalUITests.xctest */;
+\t\t\tproductType = "com.apple.product-type.bundle.ui-testing";
 \t\t}};
 /* End PBXNativeTarget section */
 
@@ -187,6 +262,7 @@ def main():
 \t\t\tprojectRoot = "";
 \t\t\ttargets = (
 \t\t\t\t{target_uuid} /* LingoPal */,
+\t\t\t\t{ui_test_target_uuid} /* LingoPalUITests */,
 \t\t\t);
 \t\t}};
 /* End PBXProject section */
@@ -215,7 +291,27 @@ def main():
     pbxproj += f"""\t\t\t);
 \t\t\trunOnlyForDeploymentPostprocessing = 0;
 \t\t}};
+\t\t{ui_test_sources_phase} /* Sources */ = {{
+\t\t\tisa = PBXSourcesBuildPhase;
+\t\t\tbuildActionMask = 2147483647;
+\t\t\tfiles = (
+"""
+
+    for f, bf_uuid in ui_test_build_files.items():
+        pbxproj += f'\t\t\t\t{bf_uuid} /* {os.path.basename(f)} in Sources */,\n'
+
+    pbxproj += f"""\t\t\t);
+\t\t\trunOnlyForDeploymentPostprocessing = 0;
+\t\t}};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+\t\t{ui_test_dependency_uuid} /* PBXTargetDependency */ = {{
+\t\t\tisa = PBXTargetDependency;
+\t\t\ttarget = {target_uuid} /* LingoPal */;
+\t\t\ttargetProxy = {ui_test_proxy_uuid} /* PBXContainerItemProxy */;
+\t\t}};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 \t\t{debug_config_project} /* Debug */ = {{
@@ -316,6 +412,40 @@ def main():
 \t\t\t}};
 \t\t\tname = Release;
 \t\t}};
+\t\t{ui_test_debug_config} /* Debug */ = {{
+\t\t\tisa = XCBuildConfiguration;
+\t\t\tbuildSettings = {{
+\t\t\t\tCODE_SIGN_STYLE = Automatic;
+\t\t\t\tCURRENT_PROJECT_VERSION = 1;
+\t\t\t\tGENERATE_INFOPLIST_FILE = YES;
+\t\t\t\tMARKETING_VERSION = 1.0;
+\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = com.lingopal.app.uitests;
+\t\t\t\tPRODUCT_NAME = "$(TARGET_NAME)";
+\t\t\t\tSUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+\t\t\t\tSWIFT_EMIT_LOC_STRINGS = NO;
+\t\t\t\tSWIFT_VERSION = 5.0;
+\t\t\t\tTARGETED_DEVICE_FAMILY = "1,2";
+\t\t\t\tTEST_TARGET_NAME = LingoPal;
+\t\t\t}};
+\t\t\tname = Debug;
+\t\t}};
+\t\t{ui_test_release_config} /* Release */ = {{
+\t\t\tisa = XCBuildConfiguration;
+\t\t\tbuildSettings = {{
+\t\t\t\tCODE_SIGN_STYLE = Automatic;
+\t\t\t\tCURRENT_PROJECT_VERSION = 1;
+\t\t\t\tGENERATE_INFOPLIST_FILE = YES;
+\t\t\t\tMARKETING_VERSION = 1.0;
+\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = com.lingopal.app.uitests;
+\t\t\t\tPRODUCT_NAME = "$(TARGET_NAME)";
+\t\t\t\tSUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+\t\t\t\tSWIFT_EMIT_LOC_STRINGS = NO;
+\t\t\t\tSWIFT_VERSION = 5.0;
+\t\t\t\tTARGETED_DEVICE_FAMILY = "1,2";
+\t\t\t\tTEST_TARGET_NAME = LingoPal;
+\t\t\t}};
+\t\t\tname = Release;
+\t\t}};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -337,6 +467,15 @@ def main():
 \t\t\tdefaultConfigurationIsVisible = 0;
 \t\t\tdefaultConfigurationName = Release;
 \t\t}};
+\t\t{ui_test_build_config_list} /* Build configuration list for PBXNativeTarget "LingoPalUITests" */ = {{
+\t\t\tisa = XCConfigurationList;
+\t\t\tbuildConfigurations = (
+\t\t\t\t{ui_test_debug_config} /* Debug */,
+\t\t\t\t{ui_test_release_config} /* Release */,
+\t\t\t);
+\t\t\tdefaultConfigurationIsVisible = 0;
+\t\t\tdefaultConfigurationName = Release;
+\t\t}};
 /* End XCConfigurationList section */
 \t}};
 \trootObject = {project_uuid} /* Project object */;
@@ -348,8 +487,9 @@ def main():
     with open(pbxproj_path, 'w') as f:
         f.write(pbxproj)
 
-    print(f"Generated Xcode project with {len(swift_files)} Swift files")
-    print(f"Project location: {proj_path}")
+    print(f"✅ Generated Xcode project with {len(swift_files)} Swift files")
+    print(f"✅ Added UI Test target with {len(ui_test_files)} test files")
+    print(f"📁 Project location: {proj_path}")
 
 if __name__ == "__main__":
     main()

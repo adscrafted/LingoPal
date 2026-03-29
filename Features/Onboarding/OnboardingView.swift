@@ -174,10 +174,8 @@ struct WelcomePage: View {
             }
             .scaleEffect(avatarScale)
             .onAppear {
-                withAnimation(
-                    Animation.easeInOut(duration: 0.5)
-                        .repeatForever(autoreverses: true)
-                ) {
+                // Single bounce animation on appear, not repeating
+                withAnimation(ThemeAnimation.bouncy) {
                     avatarScale = 1.0
                 }
             }
