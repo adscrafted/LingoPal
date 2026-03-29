@@ -1,0 +1,4 @@
+Screenshot: App splash screen with playful mascot
+File: 01_splash.png
+
+This file should be replaced with actual screenshot.

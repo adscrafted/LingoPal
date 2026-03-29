@@ -1,0 +1,7 @@
+# App Store Connect Configuration
+app_identifier "com.lingopal.app"
+
+# For App Store Connect API Key authentication
+ENV["APP_STORE_CONNECT_API_KEY_KEY_ID"] = "JCRNZUGXZ3"
+ENV["APP_STORE_CONNECT_API_KEY_ISSUER_ID"] = "5210488e-2060-4ef4-9cf7-d0b7975a92e0"
+ENV["APP_STORE_CONNECT_API_KEY_KEY_FILEPATH"] = File.expand_path("~/.appstoreconnect/AuthKey_JCRNZUGXZ3.p8")

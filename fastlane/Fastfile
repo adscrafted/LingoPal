@@ -1,0 +1,76 @@
+default_platform(:ios)
+
+platform :ios do
+  desc "Create app on App Store Connect"
+  lane :create_app do
+    create_app_online(
+      app_identifier: "com.lingopal.app",
+      app_name: "LingoPal",
+      language: "English",
+      app_version: "1.0.0",
+      sku: "LINGOPAL001",
+      primary_category: "Education",
+      secondary_category: "Lifestyle"
+    )
+  end
+
+  desc "Upload metadata to App Store Connect"
+  lane :upload_metadata do
+    deliver(
+      skip_screenshots: true,
+      skip_binary_upload: true,
+      force: true,
+      metadata_path: "./fastlane/metadata"
+    )
+  end
+
+  desc "Upload screenshots to App Store Connect"
+  lane :upload_screenshots do
+    deliver(
+      skip_metadata: true,
+      skip_binary_upload: true,
+      force: true,
+      screenshots_path: "./fastlane/screenshots"
+    )
+  end
+
+  desc "Generate screenshots using Xcode"
+  lane :screenshots do
+    capture_screenshots
+  end
+
+  desc "Build and upload to TestFlight"
+  lane :beta do
+    build_app(
+      scheme: "LingoPal",
+      export_method: "app-store"
+    )
+    upload_to_testflight
+  end
+
+  desc "Build and upload to App Store"
+  lane :release do
+    build_app(
+      scheme: "LingoPal",
+      export_method: "app-store"
+    )
+    upload_to_app_store(
+      skip_screenshots: true,
+      skip_metadata: true
+    )
+  end
+
+  desc "Configure In-App Purchases"
+  lane :setup_iap do
+    # Note: IAP must be configured manually in App Store Connect
+    # This lane provides guidance
+    UI.important("In-App Purchase Configuration Required:")
+    UI.message("1. Go to App Store Connect > My Apps > LingoPal")
+    UI.message("2. Navigate to In-App Purchases")
+    UI.message("3. Create Subscription Group: 'LingoPal Premium'")
+    UI.message("4. Add products:")
+    UI.message("   - com.lingopal.weekly ($6.99/week)")
+    UI.message("   - com.lingopal.monthly ($12.99/month)")
+    UI.message("   - com.lingopal.annual ($79.99/year)")
+  end
+end

@@ -158,10 +158,11 @@ class AppState: ObservableObject {
 
 // MARK: - Environment Key
 struct AppStateKey: EnvironmentKey {
-    static let defaultValue: AppState = AppState()
+    @MainActor static let defaultValue: AppState = AppState()
 }
 
 extension EnvironmentValues {
+    @MainActor
     var appState: AppState {
         get { self[AppStateKey.self] }
         set { self[AppStateKey.self] = newValue }

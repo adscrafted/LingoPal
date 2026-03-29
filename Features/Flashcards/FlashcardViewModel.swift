@@ -73,6 +73,6 @@ class FlashcardViewModel: ObservableObject {
 
     func reviewsForPeriod(days: Int) -> Int {
         let cutoffDate = Calendar.current.date(byAdding: .day, value: -days, to: Date()) ?? Date()
-        return allCards.filter { ($0.lastReviewDate ?? Date.distantPast) > cutoffDate }.reduce(0) { $0 + 1 }
+        return allCards.filter { ($0.lastReviewDate ?? Date.distantPast) > cutoffDate }.count
     }
 }

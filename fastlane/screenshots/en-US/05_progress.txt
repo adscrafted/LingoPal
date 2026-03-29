@@ -1,0 +1,4 @@
+Screenshot: Progress dashboard with streak
+File: 05_progress.png
+
+This file should be replaced with actual screenshot.

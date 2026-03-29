@@ -1,0 +1,10 @@
+Welcome to LingoPal 1.0!
+
+• AI-powered conversation practice with personalized tutors
+• 5 languages: Spanish, French, German, Italian, Portuguese
+• CEFR levels A1-C2 with adaptive difficulty
+• Smart flashcards with spaced repetition
+• Real-time speech recognition and pronunciation feedback
+• Progress tracking with XP and streaks
+
+Start learning by talking today!
